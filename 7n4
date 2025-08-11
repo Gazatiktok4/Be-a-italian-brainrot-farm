@@ -1,0 +1,411 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Remove painel antigo se existir
+local oldGui = playerGui:FindFirstChild("FarmPanelGui")
+if oldGui then oldGui:Destroy() end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "FarmPanelGui"
+gui.ResetOnSpawn = false
+gui.Parent = playerGui
+
+-- Configurações
+local panelWidth = 380
+local panelHeight = 420
+local panelBgColor = Color3.fromRGB(110, 40, 140)
+local titleBgColor = Color3.fromRGB(140, 60, 180)
+local fontColor = Color3.new(1,1,1)
+local buttonOffColor = Color3.fromRGB(180, 40, 40)
+local buttonOnColor = Color3.fromRGB(50, 180, 50)
+local defaultWalkSpeed = 16
+local fastWalkSpeed = 150
+
+local flags = {
+    farm1x = false,
+    farm2x = false,
+    tpwalk = false,
+    freezeAll = false,
+}
+
+-- Criar painel principal
+local panel = Instance.new("Frame")
+panel.Name = "MainPanel"
+panel.Size = UDim2.new(0, panelWidth, 0, panelHeight)
+panel.Position = UDim2.new(0.05, 0, 0.2, 0)
+panel.BackgroundColor3 = panelBgColor
+panel.BorderSizePixel = 0
+panel.Parent = gui
+
+-- Título
+local title = Instance.new("Frame")
+title.Size = UDim2.new(1, 0, 0, 35)
+title.BackgroundColor3 = titleBgColor
+title.Parent = panel
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Text = "be a italian brainrot farm 💪"
+titleLabel.TextColor3 = fontColor
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextSize = 24
+titleLabel.BackgroundTransparency = 1
+titleLabel.Size = UDim2.new(1, -40, 1, 0)
+titleLabel.Position = UDim2.new(0, 10, 0, 0)
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Parent = title
+
+local btnMinimizar = Instance.new("TextButton")
+btnMinimizar.Size = UDim2.new(0, 35, 0, 35)
+btnMinimizar.Position = UDim2.new(1, -35, 0, 0)
+btnMinimizar.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+btnMinimizar.TextColor3 = fontColor
+btnMinimizar.Font = Enum.Font.GothamBold
+btnMinimizar.TextSize = 24
+btnMinimizar.Text = "—"
+btnMinimizar.Parent = title
+
+local subtitle = Instance.new("TextLabel")
+subtitle.Text = "@gazatiktok4"
+subtitle.TextColor3 = Color3.fromRGB(200, 200, 200)
+subtitle.Font = Enum.Font.Gotham
+subtitle.TextSize = 14
+subtitle.BackgroundTransparency = 1
+subtitle.Size = UDim2.new(1, 0, 0, 20)
+subtitle.Position = UDim2.new(0, 0, 0, 35)
+subtitle.Parent = panel
+
+-- Função para criar botões padronizados
+local function criarBotao(nome, posY)
+    local container = Instance.new("Frame")
+    container.Size = UDim2.new(1, -20, 0, 50)
+    container.Position = UDim2.new(0, 10, 0, posY)
+    container.BackgroundTransparency = 1
+    container.Parent = panel
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(0.7, 0, 1, 0)
+    label.Position = UDim2.new(0, 0, 0, 0)
+    label.BackgroundTransparency = 1
+    label.Text = nome
+    label.TextColor3 = fontColor
+    label.Font = Enum.Font.GothamSemibold
+    label.TextSize = 20
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = container
+
+    local statusButton = Instance.new("TextButton")
+    statusButton.Size = UDim2.new(0.3, 0, 1, 0)
+    statusButton.Position = UDim2.new(0.7, 5, 0, 0)
+    statusButton.Text = "[OFF]"
+    statusButton.Font = Enum.Font.GothamBold
+    statusButton.TextSize = 20
+    statusButton.TextColor3 = fontColor
+    statusButton.BackgroundColor3 = buttonOffColor
+    statusButton.BorderSizePixel = 0
+    statusButton.Parent = container
+
+    return statusButton
+end
+
+-- Criar botões Farm 1x e 2x
+local farm1xBtn = criarBotao("Farm pontos 1x", 60)
+local farm2xBtn = criarBotao("Farm pontos 2x", 120)
+local tpwalkBtn = criarBotao("Tpwalk 🏃‍♂️", 180)
+local freezeBtn = criarBotao("Fake Lag 🤫", 240)
+
+-- Suas funções farm 1x e 2x originais
+local function farm1xFunc()
+    local args = {
+        [1] = "\230\142\137\232\144\189\231\137\169",
+        [2] = "449"
+    }
+    game:GetService("ReplicatedStorage"):WaitForChild("Msg"):WaitForChild("\229\144\131"):FireServer(unpack(args))
+end
+
+local function farm2xFunc()
+    local args = {
+        [1] = "\230\142\137\232\144\189\231\137\169Center",
+        [2] = "131"
+    }
+    game:GetService("ReplicatedStorage"):WaitForChild("Msg"):WaitForChild("\229\144\131"):FireServer(unpack(args))
+end
+
+-- Controle do Farm1x loop atualizado com coroutine.wrap e task.wait(0.15)
+local farm1xCo
+
+farm1xBtn.MouseButton1Click:Connect(function()
+    flags.farm1x = not flags.farm1x
+    if flags.farm1x then
+        farm1xBtn.Text = "[ON]"
+        farm1xBtn.BackgroundColor3 = buttonOnColor
+
+        if farm1xCo then return end
+
+        farm1xCo = coroutine.wrap(function()
+            while flags.farm1x do
+                farm1xFunc()
+                task.wait(0.15)
+            end
+            farm1xCo = nil
+        end)
+
+        farm1xCo()
+    else
+        farm1xBtn.Text = "[OFF]"
+        farm1xBtn.BackgroundColor3 = buttonOffColor
+        farm1xCo = nil
+    end
+end)
+
+-- Controle do Farm2x loop atualizado com coroutine.wrap e task.wait(0.15)
+local farm2xCo
+
+farm2xBtn.MouseButton1Click:Connect(function()
+    flags.farm2x = not flags.farm2x
+    if flags.farm2x then
+        farm2xBtn.Text = "[ON]"
+        farm2xBtn.BackgroundColor3 = buttonOnColor
+
+        if farm2xCo then return end
+
+        farm2xCo = coroutine.wrap(function()
+            while flags.farm2x do
+                farm2xFunc()
+                task.wait(0.15)
+            end
+            farm2xCo = nil
+        end)
+
+        farm2xCo()
+    else
+        farm2xBtn.Text = "[OFF]"
+        farm2xBtn.BackgroundColor3 = buttonOffColor
+        farm2xCo = nil
+    end
+end)
+
+-- Controle Tpwalk
+local tpwalkCo
+tpwalkBtn.MouseButton1Click:Connect(function()
+    flags.tpwalk = not flags.tpwalk
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if flags.tpwalk and humanoid then
+        tpwalkBtn.Text = "[ON]"
+        tpwalkBtn.BackgroundColor3 = buttonOnColor
+        tpwalkCo = coroutine.create(function()
+            while flags.tpwalk do
+                if humanoid and humanoid.Parent then
+                    humanoid.WalkSpeed = fastWalkSpeed
+                end
+                wait(0.2)
+            end
+            if humanoid then
+                humanoid.WalkSpeed = defaultWalkSpeed
+            end
+        end)
+        coroutine.resume(tpwalkCo)
+    else
+        flags.tpwalk = false
+        tpwalkBtn.Text = "[OFF]"
+        tpwalkBtn.BackgroundColor3 = buttonOffColor
+        if humanoid then
+            humanoid.WalkSpeed = defaultWalkSpeed
+        end
+    end
+end)
+
+-- Freeze All (Fake Lag) com BlurEffect
+local freezeConnection
+local blurEffect = Lighting:FindFirstChildOfClass("BlurEffect")
+if not blurEffect then
+    blurEffect = Instance.new("BlurEffect")
+    blurEffect.Size = 25
+    blurEffect.Enabled = false
+    blurEffect.Parent = Lighting
+end
+
+local function freezeStart()
+    blurEffect.Enabled = true
+    freezeConnection = RunService.Heartbeat:Connect(function()
+        for _, plr in pairs(Players:GetPlayers()) do
+            if plr ~= player and plr.Character and plr.Character.PrimaryPart then
+                for _, part in pairs(plr.Character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.Anchored = true
+                    end
+                end
+                local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+                if hum then
+                    hum.WalkSpeed = 0
+                    hum.JumpPower = 0
+                end
+            end
+        end
+    end)
+end
+
+local function freezeStop()
+    if freezeConnection then
+        freezeConnection:Disconnect()
+        freezeConnection = nil
+    end
+    blurEffect.Enabled = false
+    for _, plr in pairs(Players:GetPlayers()) do
+        if plr.Character and plr.Character.PrimaryPart then
+            for _, part in pairs(plr.Character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.Anchored = false
+                end
+            end
+            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+            if hum then
+                hum.WalkSpeed = defaultWalkSpeed
+                hum.JumpPower = 50
+            end
+        end
+    end
+end
+
+freezeBtn.MouseButton1Click:Connect(function()
+    flags.freezeAll = not flags.freezeAll
+    if flags.freezeAll then
+        freezeBtn.Text = "[ON]"
+        freezeBtn.BackgroundColor3 = buttonOnColor
+        freezeStart()
+    else
+        freezeBtn.Text = "[OFF]"
+        freezeBtn.BackgroundColor3 = buttonOffColor
+        freezeStop()
+    end
+end)
+
+-- Atualizar humanoid WalkSpeed ao reaparecer
+player.CharacterAdded:Connect(function(char)
+    wait(1)
+    local humanoid = char:WaitForChild("Humanoid")
+    if flags.tpwalk then
+        humanoid.WalkSpeed = fastWalkSpeed
+    else
+        humanoid.WalkSpeed = defaultWalkSpeed
+    end
+end)
+
+-- Minimizar botão: esconde painel e mostra botão retangular
+local minimizedButton = Instance.new("Frame")
+minimizedButton.Size = UDim2.new(0, panelWidth, 0, 70) -- altura aumentada para melhor clique
+minimizedButton.Position = panel.Position
+minimizedButton.BackgroundColor3 = panelBgColor
+minimizedButton.Visible = false
+minimizedButton.Parent = gui
+
+local minimizedLabel = Instance.new("TextLabel")
+minimizedLabel.Size = UDim2.new(1, -40, 1, 0)
+minimizedLabel.Position = UDim2.new(0, 10, 0, 0)
+minimizedLabel.BackgroundTransparency = 1
+minimizedLabel.Text = "be a italian brainrot farm 💪"
+minimizedLabel.TextColor3 = fontColor
+minimizedLabel.Font = Enum.Font.GothamBold
+minimizedLabel.TextSize = 24
+minimizedLabel.TextXAlignment = Enum.TextXAlignment.Center
+minimizedLabel.Parent = minimizedButton
+
+local btnRestore = Instance.new("TextButton")
+btnRestore.Size = UDim2.new(0, 35, 1, 0)
+btnRestore.Position = UDim2.new(1, -35, 0, 0)
+btnRestore.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+btnRestore.TextColor3 = fontColor
+btnRestore.Font = Enum.Font.GothamBold
+btnRestore.TextSize = 24
+btnRestore.Text = "+"
+btnRestore.Parent = minimizedButton
+
+-- Função para mover o botão minimizado
+local dragMinimized = false
+local dragInputMinimized, dragStartMinimized, startPosMinimized
+
+minimizedButton.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragMinimized = true
+        dragStartMinimized = input.Position
+        startPosMinimized = minimizedButton.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragMinimized = false
+            end
+        end)
+    end
+end)
+
+minimizedButton.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInputMinimized = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragMinimized and input == dragInputMinimized then
+        local delta = input.Position - dragStartMinimized
+        minimizedButton.Position = UDim2.new(
+            startPosMinimized.X.Scale,
+            startPosMinimized.X.Offset + delta.X,
+            startPosMinimized.Y.Scale,
+            startPosMinimized.Y.Offset + delta.Y
+        )
+    end
+end)
+
+-- Minimizar
+btnMinimizar.MouseButton1Click:Connect(function()
+    panel.Visible = false
+    minimizedButton.Position = panel.Position
+    minimizedButton.Visible = true
+end)
+
+-- Restaurar painel
+btnRestore.MouseButton1Click:Connect(function()
+    minimizedButton.Visible = false
+    panel.Visible = true
+end)
+
+-- Tornar o painel arrastável segurando o título
+local dragging = false
+local dragInput, dragStart, startPos
+
+title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = panel.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+title.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and input == dragInput then
+        local delta = input.Position - dragStart
+        panel.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+    end
+end)
